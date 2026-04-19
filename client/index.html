@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Zero Trust Chat</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+
+<body>
+
+<div class="container">
+
+  <h2>🔐 Login</h2>
+
+  <input id="username" placeholder="Username" />
+  <input id="password" placeholder="Password" type="password" />
+  <button onclick="login()">Login</button>
+
+  <h3 id="welcome"></h3>
+
+  <h2>💬 Chat</h2>
+
+  <div class="chat-box">
+    <input id="message" placeholder="Type a message..." />
+    <button onclick="sendMessage()">Send</button>
+  </div>
+
+  <ul id="messages"></ul>
+
+</div>
+
+<script>
+let token = "";
+let socket = null;
+let currentUser = null;
+
+// LOGIN
+async function login() {
+  if (token) {
+    console.log("Already logged in");
+    return;
+  }
+
+  const res = await fetch("/login", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify({
+      username: document.getElementById("username").value,
+      password: document.getElementById("password").value
+    })
+  });
+
+  const data = await res.json();
+
+  if (data.token) {
+    token = data.token;
+    currentUser = document.getElementById("username").value;
+
+    connectWebSocket();
+  } else {
+    alert("Login failed");
+  }
+}
+
+// CONNECT WS
+function connectWebSocket() {
+  if (socket && socket.readyState === WebSocket.OPEN) {
+    console.log("Already connected");
+    return;
+  }
+
+  socket = new WebSocket("ws://localhost:3000");
+
+  socket.onopen = () => {
+    console.log("✅ WebSocket connected");
+
+    document.getElementById("welcome").textContent =
+      `Welcome, ${currentUser}!`;
+
+    socket.send(JSON.stringify({
+      type: "auth",
+      token
+    }));
+  };
+
+  socket.onmessage = (event) => {
+    const data = JSON.parse(event.data);
+
+    let text = null;
+
+    if (data.error) {
+      text = "❌ " + data.error;
+    } else if (data.user && data.message) {
+      text = `${data.user}: ${data.message}`;
+    }
+
+    if (text) {
+      const li = document.createElement("li");
+      li.textContent = text;
+      document.getElementById("messages").appendChild(li);
+
+      // auto-scroll
+      const ul = document.getElementById("messages");
+      ul.scrollTop = ul.scrollHeight;
+    }
+  };
+}
+
+// SEND MESSAGE
+function sendMessage() {
+  const message = document.getElementById("message").value;
+
+  if (!message || !socket) return;
+
+  socket.send(JSON.stringify({
+    token,
+    message
+  }));
+
+  document.getElementById("message").value = "";
+}
+</script>
+
+</body>
+</html>
