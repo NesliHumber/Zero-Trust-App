@@ -2,7 +2,7 @@
 
 ## 📌 Project Overview
 
-This project is implemented as a **Zero-Trust Real-Time Collaboration Tool** using **Node.js, WebSockets, and JWT (JSON Web Tokens)**.
+This project implements a **Zero-Trust Real-Time Collaboration Tool** using **Node.js, Secure WebSockets (WSS), and JWT (JSON Web Tokens)**.
 
 The system follows the security principle:
 
@@ -20,30 +20,57 @@ Every message sent by a client is verified on the server using a JWT token befor
 * 👥 Multi-user support (concurrent connections)
 * ❌ Invalid token detection and rejection
 * 💬 Live chat interface (HTML + CSS + JavaScript)
+* 🔒 HTTPS + WSS secure communication
+* 🔑 Password hashing using bcrypt
+
+---
+
+## 🔐 Security Architecture
+
+### 🔐 Transport Security
+
+* HTTPS (SSL/TLS) encrypts all client-server communication
+* Secure WebSockets (`wss://`) instead of `ws://`
+* Protects sensitive data such as JWT tokens and messages
+
+### 🔐 Authentication Security
+
+* Passwords are hashed using **bcrypt**
+* No plaintext password storage
+* Secure credential verification on login
+
+### 🔐 Zero-Trust Model
+
+* JWT token included with every message
+* Server verifies every message independently
+* Invalid or tampered tokens are rejected
 
 ---
 
 ## 🏗️ Architecture
 
-* **Client (Frontend)**
+### **Client (Frontend)**
 
-  * HTML, CSS, JavaScript
-  * Sends login request via HTTP
-  * Communicates with server via WebSocket
+* HTML, CSS, JavaScript
+* Sends login request via **HTTPS**
+* Communicates with server via **WSS (secure WebSocket)**
 
-* **Server (Backend)**
+### **Server (Backend)**
 
-  * Express (HTTP server)
-  * WebSocket server (`ws`)
-  * JWT authentication service
+* Express (HTTPS server)
+* WebSocket server (`ws`)
+* JWT authentication service
 
-* **Authentication Flow**
+---
 
-  1. User logs in via HTTP (`/login`)
-  2. Server generates JWT token
-  3. Client connects via WebSocket
-  4. Each message includes JWT token
-  5. Server verifies token **for every message**
+## 🔄 Authentication Flow
+
+1. User logs in via **HTTPS (`POST /login`)**
+2. Server verifies credentials using bcrypt
+3. Server generates a JWT token
+4. Client connects via **WSS (`wss://`)**
+5. Each message includes JWT token
+6. Server verifies token **for every message**
 
 ---
 
@@ -53,6 +80,7 @@ Every message sent by a client is verified on the server using a JWT token befor
 * **Express.js**
 * **WebSocket (`ws`)**
 * **jsonwebtoken**
+* **bcrypt**
 * **dotenv**
 * **HTML / CSS / JavaScript**
 
@@ -60,7 +88,7 @@ Every message sent by a client is verified on the server using a JWT token befor
 
 ## 📁 Project Structure
 
-```
+```plaintext
 zero-trust-app/
 │
 ├── client/
@@ -71,7 +99,9 @@ zero-trust-app/
 │   ├── server.js
 │   ├── wsHandler.js
 │   ├── jwtService.js
-│   └── .env
+│   ├── .env
+│   ├── key.pem
+│   └── cert.pem
 │
 ├── package.json
 └── node_modules/
@@ -83,7 +113,7 @@ zero-trust-app/
 
 ### 1️⃣ Clone the Repository
 
-```
+```bash
 git clone https://github.com/NesliHumber/Zero-Trust-App.git
 cd zero-trust-app
 ```
@@ -92,8 +122,9 @@ cd zero-trust-app
 
 ### 2️⃣ Install Dependencies
 
-```
+```bash
 npm install
+npm install bcrypt
 ```
 
 ---
@@ -102,42 +133,51 @@ npm install
 
 Create a `.env` file inside the `/server` folder:
 
-```
+```env
 SECRET_KEY=my_super_secret_key_123
 PORT=3000
 ```
 
 ---
 
-### 4️⃣ Run the Server
+### 4️⃣ Generate SSL Certificates (HTTPS)
 
-```
-node server/server.js
-```
+Inside the `/server` folder:
 
-You should see:
-
-```
-Server running on port 3000
+```bash
+openssl req -nodes -new -x509 -keyout key.pem -out cert.pem -days 365
 ```
 
 ---
 
-### 5️⃣ Open the Application
+### 5️⃣ Run the Server
 
-Open your browser and go to:
+```bash
+node server/server.js
+```
 
+Expected output:
+
+```plaintext
+🔐 HTTPS Server running on https://localhost:3000
 ```
-http://localhost:3000/login
+
+---
+
+### 6️⃣ Open the Application
+
+```plaintext
+https://localhost:3000/login
 ```
+
+⚠️ Your browser may show a security warning (self-signed certificate).
+Click **Advanced → Proceed**.
 
 ---
 
 ## 🔑 Test Login Credentials
 
-Use any of the following:
-
-```
+```plaintext
 username: alice   | password: 1234
 username: bob     | password: 1234
 username: charlie | password: 1234
@@ -156,20 +196,20 @@ username: charlie | password: 1234
 
 ---
 
-### ❌ Invalid Token Test (Important)
+### ❌ Invalid Token Test
 
 Open browser DevTools → Console and run:
 
-```
+```js
 socket.send(JSON.stringify({
   token: "fake123",
   message: "hacked message"
 }));
 ```
 
-### Expected Result (Server Console):
+### Expected Result (Server Console)
 
-```
+```plaintext
 🔐 Verifying JWT...
 ❌ JWT INVALID → Message rejected
 ```
@@ -183,29 +223,28 @@ socket.send(JSON.stringify({
 
 ## 🧠 Key Concepts Demonstrated
 
-* WebSocket vs HTTP
+* WebSocket vs HTTPS
 * Stateless authentication (JWT)
 * Event-driven programming (Node.js)
-* Zero-Trust security model
+* Zero-Trust security architecture
 * Real-time concurrency handling
-* Data encapsulation (JSON over WebSocket)
+* Data encapsulation (JSON over WSS over TCP)
 
 ---
 
 ## ⚠️ Known Limitations
 
 * No database (users are hardcoded)
-* No password hashing (plaintext for demo)
-* No HTTPS (development environment only)
+* Self-signed SSL certificate (development only)
 
 ---
 
 ## 🚀 Future Improvements
 
-* Add HTTPS (SSL/TLS)
-* Store users in database
-* Hash passwords (bcrypt)
-* Add user presence (online/offline)
+* Use production SSL certificates (e.g., Let’s Encrypt)
+* Store users in a database
+* Add user registration system
+* Implement refresh tokens
 * Improve UI/UX
 
 ---
@@ -216,14 +255,15 @@ This project demonstrates:
 
 * Understanding of network protocols (TCP/WebSocket)
 * Socket programming and real-time systems
-* Secure authentication mechanisms (JWT)
-* Alignment with modern industry standards (Zero-Trust)
+* Secure authentication (JWT + bcrypt)
+* Transport security (HTTPS / TLS)
+* Alignment with modern industry standards (Zero-Trust architecture)
 
 ---
 
 ## 👤 Author
 
-Neslihan Ustaoglu n01734911
+Neslihan Ustaoglu (n01734911)
 Course: CPAN226 – Network Programming
 Semester: Winter 2026
 
