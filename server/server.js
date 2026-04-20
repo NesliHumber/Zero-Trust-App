@@ -1,3 +1,18 @@
+// Main Backend Application
+
+/*
+Loads environment variables
+Creates HTTPS server (using cert + key)
+Serves frontend files
+Handles login API
+Hashes & verifies passwords
+Starts WebSocket server
+
+USERS → mock database (with hashed passwords)
+/login POST → verifies user & returns JWT
+HTTPS setup → required for wss://
+*/
+
 const path = require("path");
 require("dotenv").config({ path: path.join(__dirname, ".env") });
 
@@ -63,7 +78,7 @@ app.post("/login", async (req, res) => {
     return res.status(401).json({ error: "Invalid credentials" });
   }
 
-  const token = generateToken(user);
+  const token = generateToken(user); // JWT generation: Calls → jwtService.js
   res.json({ token });
 });
 

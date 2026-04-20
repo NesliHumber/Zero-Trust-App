@@ -1,3 +1,21 @@
+<!-- Frontend (Client UI): The user interface + client logic -->
+
+<!-- 
+Displays:
+  Login form (username + password)
+  Chat UI
+Handles:
+  Sending login request to server
+  Storing JWT token
+  Opening WebSocket connection
+  Sending and receiving messages 
+
+login() → sends credentials to backend
+connectWebSocket() → connects securely via wss://
+sendMessage() → sends chat messages with token
+-->
+
+
 <!DOCTYPE html>
 <html>
 <head>
@@ -69,32 +87,31 @@ function connectWebSocket() {
     console.log("Already connected");
     return;
   }
-
-  socket = new WebSocket("wss://localhost:3000");
-
+  socket = new WebSocket("wss://localhost:3000"); // WebSocket Connection Starts
+  // The browser sends a WebSocket handshake request to the server, which includes the JWT token for authentication. 
+  // The server verifies the token and establishes the WebSocket connection if valid (server accepts the connection only if the token is valid).
+  // wss.on("connection", (ws) => { ... }) is triggered on the server, where it listens for incoming messages and broadcasts them to all connected clients.
   socket.onopen = () => {
     console.log("✅ WebSocket connected");
 
     document.getElementById("welcome").textContent =
       `Welcome, ${currentUser}!`;
 
+    // Token is sent to server via WebSocket for authentication
     socket.send(JSON.stringify({
       type: "auth",
       token
     }));
   };
-
+  // Clients Receive Message:
   socket.onmessage = (event) => {
     const data = JSON.parse(event.data);
-
     let text = null;
-
     if (data.error) {
       text = "❌ " + data.error;
     } else if (data.user && data.message) {
       text = `${data.user}: ${data.message}`;
     }
-
     if (text) {
       const li = document.createElement("li");
       li.textContent = text;

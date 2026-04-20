@@ -14,7 +14,10 @@ Every message sent by a client is verified on the server using a JWT token befor
 
 ## 🚀 Features
 
-* 🔐 JWT-based authentication (stateless)
+This app uses JWT authentication, WebSockets for real-time chat, a zero-trust model with per-message verification, 
+supports multiple users, and ensures security with HTTPS, WSS, and bcrypt password hashing.
+
+* 🔐 JWT-based authentication (stateless) (JSON Web Token–based authentication)
 * ⚡ Real-time communication using WebSockets
 * 🛡️ Zero-Trust security model (per-message verification)
 * 👥 Multi-user support (concurrent connections)

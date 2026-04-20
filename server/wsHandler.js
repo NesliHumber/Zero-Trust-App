@@ -1,3 +1,12 @@
+// Manages real-time chat communication via WebSockets, ensuring only authenticated users can send messages.
+
+/*
+Accepts WebSocket connections
+Verifies JWT on every message
+Stores connected users
+Broadcasts messages to all clients
+*/
+
 const WebSocket = require("ws");
 const { verifyToken } = require("./jwtService");
 
@@ -6,6 +15,7 @@ const clients = new Map();
 function setupWebSocket(server) {
   const wss = new WebSocket.Server({ server });
 
+  // An event listener on the WebSocket server -> when a new client connects, run this function:
   wss.on("connection", (ws) => {
     console.log("🔌 Client connected");
 
